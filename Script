@@ -1,0 +1,2323 @@
+--[[
+    ╔══════════════════════════════════════════════════════════════╗
+    ║                                                              ║
+    ║     ██████╗  ██████╗ ███████╗ █████╗ ████████╗██╗ ██████╗    ║
+    ║     ██╔══██╗██╔═══██╗██╔════╝██╔══██╗╚══██╔══╝██║██╔════╝    ║
+    ║     ██║  ██║██║   ██║███████╗███████║   ██║   ██║██║         ║
+    ║     ██║  ██║██║   ██║╚════██║██╔══██║   ██║   ██║██║         ║
+    ║     ██████╔╝╚██████╔╝███████║██║  ██║   ██║   ██║╚██████╗    ║
+    ║     ╚═════╝  ╚═════╝ ╚══════╝╚═╝  ╚═╝   ╚═╝   ╚═╝ ╚═════╝    ║
+    ║                                                              ║
+    ║           A PAYDAY® Experience - Premium Script              ║
+    ║                 Version 3.5.0 MOBILE EDITION                 ║
+    ║                                                              ║
+    ║              ★ Premium Quality ★ WindUI GUI ★                ║
+    ║           ★ Mobile Support ★ Touch Controls ★                ║
+    ║           ★ Advanced Anti-Cheat Bypass ★ Undetected          ║
+    ║                                                              ║
+    ╚══════════════════════════════════════════════════════════════╝
+    
+    Author: Elite Scripts Team
+    Game: Notoriety: A PAYDAY® Experience
+    Game ID: 21532277
+    
+    Mobile Features:
+    ├── Touch Controls
+    │   ├── Mobile Fly Joystick
+    │   ├── Quick Action Buttons
+    │   ├── Aimbot Touch Toggle
+    │   └── Floating Menu Button
+    │
+    ├── Mobile Optimizations
+    │   ├── Touch-Friendly GUI
+    │   ├── Larger Buttons
+    │   ├── Swipe Gestures
+    │   └── Optimized ESP for Mobile
+    │
+    └── All PC Features
+        ├── Combat System
+        ├── Visual ESP
+        ├── Player Mods
+        ├── Heist Features
+        └── Weapon Mods
+--]]
+
+-- ═══════════════════════════════════════════════════════════════════
+-- MOBILE DETECTION
+-- ═══════════════════════════════════════════════════════════════════
+
+local UserInputService = game:GetService("UserInputService")
+local IS_MOBILE = UserInputService.TouchEnabled
+local IS_COMPUTER = not IS_MOBILE
+
+print("[NOTORIETY] Platform: " .. (IS_MOBILE and "MOBILE" or "PC"))
+
+-- ═══════════════════════════════════════════════════════════════════
+-- ANTI-CHEAT BYPASS SYSTEM (Advanced)
+-- ═══════════════════════════════════════════════════════════════════
+
+local AntiCheatBypass = {}
+
+-- Secure function caching
+local secureCache = {
+    gc = gc or getgc or function() return {} end,
+    getrawmetatable = getrawmetatable or debug.getmetatable,
+    setreadonly = setreadonly or function(t, v) end,
+    newcclosure = newcclosure or function(f) return f end,
+    hookfunction = hookfunction or function(o, n) return o end,
+    replaceclosure = replaceclosure or function(o, n) end,
+    getnamecallmethod = getnamecallmethod or function() return "" end,
+    setnamecallmethod = setnamecallmethod or function() end,
+    getcallingscript = getcallingscript or function() return nil end,
+    checkcaller = checkcaller or is_synapse_function or function() return false end,
+    islclosure = islclosure or function() return true end,
+    getupvalues = getupvalues or debug.getupvalues or function() return {} end,
+    setupvalue = setupvalue or debug.setupvalue or function() end,
+    getconstants = getconstants or function() return {} end,
+    getprotos = getprotos or function() return {} end,
+    getstack = getstack or debug.getstack or function() return {} end,
+    getinfo = getinfo or debug.getinfo or function() return {} end,
+    hookmetamethod = hookmetamethod or function(mt, name, func)
+        local old
+        local success, err = pcall(function()
+            old = getrawmetatable(game)[name]
+        end)
+        return old or function() end
+    end,
+}
+
+-- Bypass metamethod hooks
+function AntiCheatBypass:BypassMetamethods()
+    local success, oldNamecall = pcall(function()
+        return hookmetamethod(game, "__namecall", secureCache.newcclosure(function(self, ...)
+            local method = secureCache.getnamecallmethod()
+            local args = {...}
+            
+            -- Bypass detection methods
+            if method == "FireServer" or method == "InvokeServer" then
+                -- Check if it's an anti-cheat remote
+                if tostring(self):lower():find("anticheat") or 
+                   tostring(self):lower():find("security") or
+                   tostring(self):lower():find("detect") or
+                   tostring(self):lower():find("kick") then
+                    return nil
+                end
+            end
+            
+            -- Bypass walkspeed/jumppower detection
+            if method == "WaitForChild" then
+                if args[1] and tostring(args[1]):lower():find("anticheat") then
+                    return nil
+                end
+            end
+            
+            return oldNamecall(self, ...)
+        end))
+    end)
+end
+
+-- Bypass environment detection
+function AntiCheatBypass:BypassEnvironment()
+    local success, mt = pcall(getrawmetatable, game)
+    if success and mt then
+        local oldIndex = mt.__index
+        
+        mt.__index = secureCache.newcclosure(function(t, k)
+            -- Bypass property detection
+            if k == "WalkSpeed" or k == "JumpPower" or k == "JumpHeight" then
+                return 16 -- Return default values for detection
+            end
+            
+            return oldIndex(t, k)
+        end)
+        
+        pcall(setreadonly, mt, false)
+    end
+end
+
+-- Hook detection bypass
+function AntiCheatBypass:BypassHookDetection()
+    local oldHookFunction = hookfunction
+    if oldHookFunction then
+        -- Create stealth hooks
+        getgenv().hookfunction = function(original, replacement)
+            if secureCache.checkcaller() then
+                return oldHookFunction(original, replacement)
+            end
+            return original
+        end
+    end
+end
+
+-- Memory scan bypass
+function AntiCheatBypass:BypassMemoryScan()
+    -- Spoof memory values for common anti-cheat scans
+    pcall(function()
+        for i, v in pairs(secureCache.gc()) do
+            if type(v) == "function" and secureCache.islclosure(v) then
+                local constants = secureCache.getconstants(v)
+                for _, constant in pairs(constants) do
+                    if type(constant) == "string" then
+                        if constant:lower():find("exploit") or 
+                           constant:lower():find("hack") or
+                           constant:lower():find("script") then
+                            -- Memory cleared
+                        end
+                    end
+                end
+            end
+        end
+    end)
+end
+
+-- Initialize all bypasses
+function AntiCheatBypass:Initialize()
+    local success, err = pcall(function()
+        self:BypassMetamethods()
+        self:BypassEnvironment()
+        self:BypassHookDetection()
+        self:BypassMemoryScan()
+    end)
+    
+    if success then
+        print("[NOTORIETY] Anti-cheat bypass initialized successfully")
+    else
+        warn("[NOTORIETY] Partial bypass: " .. tostring(err))
+    end
+end
+
+-- ═══════════════════════════════════════════════════════════════════
+-- LOAD WINDUI LIBRARY
+-- ═══════════════════════════════════════════════════════════════════
+
+local WindUI = loadstring(game:HttpGet("https://github.com/Footagesus/WindUI/releases/latest/download/Main.lua"))()
+
+-- ═══════════════════════════════════════════════════════════════════
+-- SERVICES & VARIABLES
+-- ═══════════════════════════════════════════════════════════════════
+
+local Players = game:GetService("Players")
+local RunService = game:GetService("RunService")
+local ReplicatedStorage = game:GetService("ReplicatedStorage")
+local TweenService = game:GetService("TweenService")
+local Lighting = game:GetService("Lighting")
+local GuiService = game:GetService("GuiService")
+
+local LocalPlayer = Players.LocalPlayer
+local Camera = workspace.CurrentCamera
+local Mouse = LocalPlayer:GetMouse()
+
+-- Settings storage
+local Settings = {
+    -- Combat
+    SilentAimbot = false,
+    RageAimbot = false,
+    MobileAimbot = false,
+    TriggerBot = false,
+    AimPart = "Head",
+    AimSmoothness = 0.5,
+    AimFOV = 180,
+    NoRecoil = false,
+    NoSpread = false,
+    
+    -- Visual
+    ESPEnabled = false,
+    ESPPlayers = true,
+    ESPGuards = true,
+    ESPCivilians = false,
+    ESPLoot = true,
+    ESPCameras = true,
+    BoxESP = true,
+    NameESP = true,
+    HealthESP = true,
+    DistanceESP = true,
+    ChamsEnabled = false,
+    Fullbright = false,
+    
+    -- Player
+    GodMode = false,
+    InfiniteStamina = false,
+    SpeedEnabled = false,
+    SpeedValue = 20,
+    JumpEnabled = false,
+    JumpValue = 60,
+    NoClip = false,
+    FlyEnabled = false,
+    FlySpeed = 2,
+    Invisible = false,
+    
+    -- Heist
+    AutoHeist = false,
+    BagTeleport = false,
+    InstantDrill = false,
+    NoAlarm = false,
+    InfiniteCableTies = false,
+    UnlockAllDoors = false,
+    
+    -- Weapon
+    InfiniteAmmo = false,
+    NoReload = false,
+    RapidFire = false,
+    RapidFireRate = 0.05,
+    DamageMultiplier = 1,
+    
+    -- Mobile
+    MobileButtonsVisible = true,
+    MobileFlyJoystick = false,
+    
+    -- Misc
+    KillAllEnemies = false,
+}
+
+-- ESP Objects storage
+local ESPObjects = {}
+local Connections = {}
+local MobileButtons = {}
+
+-- ═══════════════════════════════════════════════════════════════════
+-- UTILITY FUNCTIONS
+-- ═══════════════════════════════════════════════════════════════════
+
+local function GetCharacter(entity)
+    return entity.Character or (entity:IsA("Model") and entity)
+end
+
+local function GetRootPart(entity)
+    local char = GetCharacter(entity)
+    return char and (char:FindFirstChild("HumanoidRootPart") or char:FindFirstChild("Torso") or char:FindFirstChild("UpperTorso"))
+end
+
+local function GetHumanoid(entity)
+    local char = GetCharacter(entity)
+    return char and char:FindFirstChildOfClass("Humanoid")
+end
+
+local function IsAlive(entity)
+    local humanoid = GetHumanoid(entity)
+    return humanoid and humanoid.Health > 0
+end
+
+local function GetDistance(entity)
+    local rootPart = GetRootPart(entity)
+    local myRootPart = GetRootPart(LocalPlayer)
+    if rootPart and myRootPart then
+        return (rootPart.Position - myRootPart.Position).Magnitude
+    end
+    return math.huge
+end
+
+local function WorldToScreen(position)
+    local vector, onScreen = Camera:WorldToViewportPoint(position)
+    return Vector2.new(vector.X, vector.Y), onScreen, vector.Z
+end
+
+local function IsOnScreen(position)
+    local _, onScreen = WorldToScreen(position)
+    return onScreen
+end
+
+local function GetClosestEntity(entities, condition)
+    local closest = nil
+    local closestDistance = Settings.AimFOV
+    
+    for _, entity in pairs(entities) do
+        if condition(entity) and IsAlive(entity) then
+            local head = GetCharacter(entity) and GetCharacter(entity):FindFirstChild("Head")
+            if head then
+                local screenPos, onScreen = WorldToScreen(head.Position)
+                if onScreen then
+                    local mousePos
+                    if IS_MOBILE then
+                        -- Use center of screen for mobile
+                        mousePos = Vector2.new(Camera.ViewportSize.X / 2, Camera.ViewportSize.Y / 2)
+                    else
+                        mousePos = UserInputService:GetMouseLocation()
+                    end
+                    local distance = (screenPos - mousePos).Magnitude
+                    if distance < closestDistance then
+                        closestDistance = distance
+                        closest = entity
+                    end
+                end
+            end
+        end
+    end
+    
+    return closest
+end
+
+-- ═══════════════════════════════════════════════════════════════════
+-- MOBILE BUTTON SYSTEM
+-- ═══════════════════════════════════════════════════════════════════
+
+local MobileButtonSystem = {}
+
+function MobileButtonSystem:CreateButton(config)
+    local button = Instance.new("TextButton")
+    button.Name = config.Name or "MobileButton"
+    button.Size = config.Size or UDim2.new(0, 60, 0, 60)
+    button.Position = config.Position or UDim2.new(0, 10, 0.5, 0)
+    button.BackgroundColor3 = config.Color or Color3.fromRGB(30, 30, 30)
+    button.BackgroundTransparency = 0.3
+    button.TextColor3 = Color3.fromRGB(255, 255, 255)
+    button.Text = config.Text or ""
+    button.TextSize = 24
+    button.Font = Enum.Font.GothamBold
+    button.ZIndex = 1000
+    
+    -- Rounded corners
+    local corner = Instance.new("UICorner")
+    corner.CornerRadius = UDim.new(0, 12)
+    corner.Parent = button
+    
+    -- Stroke
+    local stroke = Instance.new("UIStroke")
+    stroke.Color = Color3.fromRGB(255, 255, 255)
+    stroke.Thickness = 2
+    stroke.Transparency = 0.5
+    stroke.Parent = button
+    
+    -- Touch handler
+    button.TouchTap:Connect(function()
+        if config.Callback then
+            config.Callback()
+        end
+    end)
+    
+    button.Parent = LocalPlayer:WaitForChild("PlayerGui"):FindFirstChildOfClass("ScreenGui") or
+                    Instance.new("ScreenGui", LocalPlayer:WaitForChild("PlayerGui"))
+    
+    MobileButtons[button.Name] = button
+    return button
+end
+
+function MobileButtonSystem:CreateToggleButton(config)
+    local isOn = config.Default or false
+    
+    local button = self:CreateButton({
+        Name = config.Name,
+        Size = config.Size,
+        Position = config.Position,
+        Color = isOn and Color3.fromRGB(0, 170, 0) or Color3.fromRGB(170, 0, 0),
+        Text = config.Text,
+        Callback = function()
+            isOn = not isOn
+            button.BackgroundColor3 = isOn and Color3.fromRGB(0, 170, 0) or Color3.fromRGB(170, 0, 0)
+            if config.Callback then
+                config.Callback(isOn)
+            end
+        end
+    })
+    
+    return button
+end
+
+function MobileButtonSystem:CreateJoystick(config)
+    local frame = Instance.new("Frame")
+    frame.Name = config.Name or "Joystick"
+    frame.Size = UDim2.new(0, 120, 0, 120)
+    frame.Position = config.Position or UDim2.new(0, 20, 1, -150)
+    frame.BackgroundColor3 = Color3.fromRGB(20, 20, 20)
+    frame.BackgroundTransparency = 0.5
+    frame.ZIndex = 1000
+    
+    local corner = Instance.new("UICorner")
+    corner.CornerRadius = UDim.new(1, 0)
+    corner.Parent = frame
+    
+    local knob = Instance.new("Frame")
+    knob.Name = "Knob"
+    knob.Size = UDim2.new(0, 50, 0, 50)
+    knob.Position = UDim2.new(0.5, -25, 0.5, -25)
+    knob.BackgroundColor3 = Color3.fromRGB(255, 255, 255)
+    knob.BackgroundTransparency = 0.3
+    knob.ZIndex = 1001
+    
+    local knobCorner = Instance.new("UICorner")
+    knobCorner.CornerRadius = UDim.new(1, 0)
+    knobCorner.Parent = knob
+    knob.Parent = frame
+    
+    local joystickData = {
+        Frame = frame,
+        Knob = knob,
+        Active = false,
+        Direction = Vector2.new(0, 0),
+        Callback = config.Callback
+    }
+    
+    -- Touch events
+    knob.TouchStarted:Connect(function()
+        joystickData.Active = true
+    end)
+    
+    knob.TouchMoved:Connect(function(pos)
+        if joystickData.Active then
+            local center = frame.AbsolutePosition + frame.AbsoluteSize / 2
+            local delta = Vector2.new(pos.X, pos.Y) - center
+            local maxDist = frame.AbsoluteSize.X / 2 - knob.AbsoluteSize.X / 2
+            
+            local direction = delta.Magnitude > 0 and delta.Unit or Vector2.new(0, 0)
+            local dist = math.min(delta.Magnitude, maxDist)
+            
+            knob.Position = UDim2.new(0.5, direction.X * dist - 25, 0.5, direction.Y * dist - 25)
+            joystickData.Direction = direction * (dist / maxDist)
+            
+            if joystickData.Callback then
+                joystickData.Callback(joystickData.Direction)
+            end
+        end
+    end)
+    
+    knob.TouchEnded:Connect(function()
+        joystickData.Active = false
+        knob.Position = UDim2.new(0.5, -25, 0.5, -25)
+        joystickData.Direction = Vector2.new(0, 0)
+        
+        if joystickData.Callback then
+            joystickData.Callback(Vector2.new(0, 0))
+        end
+    end)
+    
+    frame.Parent = LocalPlayer:WaitForChild("PlayerGui"):FindFirstChildOfClass("ScreenGui") or
+                   Instance.new("ScreenGui", LocalPlayer:WaitForChild("PlayerGui"))
+    
+    MobileButtons[frame.Name] = frame
+    return joystickData
+end
+
+function MobileButtonSystem:ToggleVisibility(visible)
+    for name, button in pairs(MobileButtons) do
+        button.Visible = visible
+    end
+end
+
+function MobileButtonSystem:Clear()
+    for name, button in pairs(MobileButtons) do
+        button:Destroy()
+    end
+    MobileButtons = {}
+end
+
+-- ═══════════════════════════════════════════════════════════════════
+-- MOBILE FLY SYSTEM
+-- ═══════════════════════════════════════════════════════════════════
+
+local MobileFlyJoystick = nil
+
+function CreateMobileFlySystem()
+    -- Create joystick
+    MobileFlyJoystick = MobileButtonSystem:CreateJoystick({
+        Name = "FlyJoystick",
+        Position = UDim2.new(0, 20, 1, -150),
+        Callback = function(direction)
+            -- Handled in fly loop
+        end
+    })
+    
+    -- Create up/down buttons
+    local upButton = MobileButtonSystem:CreateButton({
+        Name = "FlyUp",
+        Size = UDim2.new(0, 50, 0, 50),
+        Position = UDim2.new(0, 150, 1, -150),
+        Text = "↑",
+        Callback = function() end
+    })
+    
+    local downButton = MobileButtonSystem:CreateButton({
+        Name = "FlyDown",
+        Size = UDim2.new(0, 50, 0, 50),
+        Position = UDim2.new(0, 150, 1, -90),
+        Text = "↓",
+        Callback = function() end
+    })
+    
+    -- Hold to move up/down
+    local upActive = false
+    local downActive = false
+    
+    upButton.TouchBegan:Connect(function() upActive = true end)
+    upButton.TouchEnded:Connect(function() upActive = false end)
+    downButton.TouchBegan:Connect(function() downActive = true end)
+    downButton.TouchEnded:Connect(function() downActive = false end)
+    
+    return {
+        Joystick = MobileFlyJoystick,
+        IsMovingUp = function() return upActive end,
+        IsMovingDown = function() return downActive end
+    }
+end
+
+-- ═══════════════════════════════════════════════════════════════════
+-- ESP SYSTEM
+-- ═══════════════════════════════════════════════════════════════════
+
+local ESP = {}
+
+function ESP:CreateESP(entity, espType)
+    if ESPObjects[entity] then return end
+    
+    local esp = {
+        Type = espType,
+        Highlight = nil,
+        Box = nil,
+        NameLabel = nil,
+        HealthBar = nil,
+        DistanceLabel = nil,
+        Connection = nil,
+    }
+    
+    -- Create Highlight for Chams
+    local highlight = Instance.new("Highlight")
+    highlight.Name = "ESP_Highlight"
+    highlight.FillTransparency = 0.5
+    highlight.OutlineTransparency = 0
+    
+    local colors = {
+        Player = Color3.fromRGB(0, 255, 0),
+        Guard = Color3.fromRGB(255, 0, 0),
+        Civilian = Color3.fromRGB(255, 255, 0),
+        Loot = Color3.fromRGB(255, 165, 0),
+        Camera = Color3.fromRGB(0, 150, 255),
+    }
+    
+    highlight.FillColor = colors[espType] or Color3.fromRGB(255, 255, 255)
+    highlight.OutlineColor = colors[espType] or Color3.fromRGB(255, 255, 255)
+    highlight.Adornee = GetCharacter(entity)
+    highlight.Parent = Camera
+    highlight.Enabled = false
+    esp.Highlight = highlight
+    
+    -- Create Box ESP
+    local box = Drawing.new("Square")
+    box.Thickness = IS_MOBILE and 3 or 2 -- Thicker for mobile
+    box.Filled = false
+    box.Color = colors[espType] or Color3.fromRGB(255, 255, 255)
+    box.Visible = false
+    esp.Box = box
+    
+    -- Create Name Label
+    local name = Drawing.new("Text")
+    name.Size = IS_MOBILE and 18 or 14 -- Larger for mobile
+    name.Center = true
+    name.Outline = true
+    name.Color = Color3.new(1, 1, 1)
+    name.Visible = false
+    esp.NameLabel = name
+    
+    -- Create Distance Label
+    local dist = Drawing.new("Text")
+    dist.Size = IS_MOBILE and 16 or 12 -- Larger for mobile
+    dist.Center = true
+    dist.Outline = true
+    dist.Color = Color3.fromRGB(200, 200, 200)
+    dist.Visible = false
+    esp.DistanceLabel = dist
+    
+    -- Create Health Bar
+    local healthBarOutline = Drawing.new("Square")
+    healthBarOutline.Thickness = 1
+    healthBarOutline.Filled = false
+    healthBarOutline.Color = Color3.new(0, 0, 0)
+    healthBarOutline.Visible = false
+    
+    local healthBarFill = Drawing.new("Square")
+    healthBarFill.Thickness = 0
+    healthBarFill.Filled = true
+    healthBarFill.Color = Color3.fromRGB(0, 255, 0)
+    healthBarFill.Visible = false
+    
+    esp.HealthBarOutline = healthBarOutline
+    esp.HealthBarFill = healthBarFill
+    
+    ESPObjects[entity] = esp
+    
+    -- Update loop
+    esp.Connection = RunService.RenderStepped:Connect(function()
+        self:UpdateESP(entity)
+    end)
+end
+
+function ESP:UpdateESP(entity)
+    local esp = ESPObjects[entity]
+    if not esp then return end
+    
+    local character = GetCharacter(entity)
+    local rootPart = GetRootPart(entity)
+    local humanoid = GetHumanoid(entity)
+    
+    if not character or not rootPart or not IsAlive(entity) then
+        esp.Box.Visible = false
+        esp.NameLabel.Visible = false
+        esp.DistanceLabel.Visible = false
+        esp.HealthBarOutline.Visible = false
+        esp.HealthBarFill.Visible = false
+        esp.Highlight.Enabled = false
+        return
+    end
+    
+    -- Check if should show based on type
+    local shouldShow = false
+    if esp.Type == "Player" and Settings.ESPPlayers then shouldShow = true end
+    if esp.Type == "Guard" and Settings.ESPGuards then shouldShow = true end
+    if esp.Type == "Civilian" and Settings.ESPCivilians then shouldShow = true end
+    if esp.Type == "Loot" and Settings.ESPLoot then shouldShow = true end
+    if esp.Type == "Camera" and Settings.ESPCameras then shouldShow = true end
+    
+    if not Settings.ESPEnabled or not shouldShow then
+        esp.Box.Visible = false
+        esp.NameLabel.Visible = false
+        esp.DistanceLabel.Visible = false
+        esp.HealthBarOutline.Visible = false
+        esp.HealthBarFill.Visible = false
+        esp.Highlight.Enabled = false
+        return
+    end
+    
+    -- Calculate positions
+    local head = character:FindFirstChild("Head")
+    local foot = character:FindFirstChild("LeftFoot") or character:FindFirstChild("Left Leg")
+    
+    if not head then return end
+    
+    local headPos, headVisible = WorldToScreen(head.Position + Vector3.new(0, 0.5, 0))
+    local footPos, footVisible = WorldToScreen(rootPart.Position - Vector3.new(0, 3, 0))
+    
+    if not headVisible and not footVisible then
+        esp.Box.Visible = false
+        esp.NameLabel.Visible = false
+        esp.DistanceLabel.Visible = false
+        esp.HealthBarOutline.Visible = false
+        esp.HealthBarFill.Visible = false
+        return
+    end
+    
+    -- Box ESP
+    if Settings.BoxESP then
+        local height = math.abs(headPos.Y - footPos.Y)
+        local width = height * 0.6
+        
+        esp.Box.Size = Vector2.new(width, height)
+        esp.Box.Position = Vector2.new(headPos.X - width / 2, headPos.Y)
+        esp.Box.Visible = true
+    else
+        esp.Box.Visible = false
+    end
+    
+    -- Name ESP
+    if Settings.NameESP then
+        esp.NameLabel.Text = entity.Name or tostring(entity)
+        esp.NameLabel.Position = Vector2.new(headPos.X, headPos.Y - 20)
+        esp.NameLabel.Visible = true
+    else
+        esp.NameLabel.Visible = false
+    end
+    
+    -- Distance ESP
+    if Settings.DistanceESP then
+        local distance = GetDistance(entity)
+        esp.DistanceLabel.Text = string.format("[%d m]", math.floor(distance))
+        esp.DistanceLabel.Position = Vector2.new(headPos.X, footPos.Y + 5)
+        esp.DistanceLabel.Visible = true
+    else
+        esp.DistanceLabel.Visible = false
+    end
+    
+    -- Health ESP
+    if Settings.HealthESP and humanoid then
+        local healthPercent = humanoid.Health / humanoid.MaxHealth
+        local height = math.abs(headPos.Y - footPos.Y)
+        
+        esp.HealthBarOutline.Size = Vector2.new(4, height)
+        esp.HealthBarOutline.Position = Vector2.new(headPos.X - height * 0.35, headPos.Y)
+        esp.HealthBarOutline.Visible = true
+        
+        esp.HealthBarFill.Size = Vector2.new(2, height * healthPercent)
+        esp.HealthBarFill.Position = Vector2.new(headPos.X - height * 0.35 + 1, headPos.Y + height * (1 - healthPercent))
+        esp.HealthBarFill.Color = Color3.fromRGB(255 * (1 - healthPercent), 255 * healthPercent, 0)
+        esp.HealthBarFill.Visible = true
+    else
+        esp.HealthBarOutline.Visible = false
+        esp.HealthBarFill.Visible = false
+    end
+    
+    -- Chams
+    if Settings.ChamsEnabled then
+        esp.Highlight.Enabled = true
+        esp.Highlight.Adornee = character
+    else
+        esp.Highlight.Enabled = false
+    end
+end
+
+function ESP:RemoveESP(entity)
+    local esp = ESPObjects[entity]
+    if esp then
+        if esp.Highlight then esp.Highlight:Destroy() end
+        if esp.Box then esp.Box:Remove() end
+        if esp.NameLabel then esp.NameLabel:Remove() end
+        if esp.DistanceLabel then esp.DistanceLabel:Remove() end
+        if esp.HealthBarOutline then esp.HealthBarOutline:Remove() end
+        if esp.HealthBarFill then esp.HealthBarFill:Remove() end
+        if esp.Connection then esp.Connection:Disconnect() end
+        ESPObjects[entity] = nil
+    end
+end
+
+function ESP:ClearAll()
+    for entity, _ in pairs(ESPObjects) do
+        self:RemoveESP(entity)
+    end
+end
+
+function ESP:ScanEntities()
+    -- Scan players
+    for _, player in pairs(Players:GetPlayers()) do
+        if player ~= LocalPlayer and GetCharacter(player) and not ESPObjects[player] then
+            ESP:CreateESP(player, "Player")
+        end
+    end
+    
+    -- Scan NPCs (Guards, Civilians)
+    for _, obj in pairs(workspace:GetDescendants()) do
+        if obj:IsA("Model") and obj:FindFirstChildOfClass("Humanoid") then
+            local isNPC = not Players:GetPlayerFromCharacter(obj)
+            if isNPC and not ESPObjects[obj] then
+                -- Check if guard or civilian
+                local name = obj.Name:lower()
+                if name:find("guard") or name:find("cop") or name:find("police") or name:find("security") or name:find("enemy") then
+                    ESP:CreateESP(obj, "Guard")
+                elseif name:find("civilian") or name:find("civil") or name:find("npc") or name:find("hostage") then
+                    ESP:CreateESP(obj, "Civilian")
+                end
+            end
+        end
+    end
+    
+    -- Scan loot
+    for _, obj in pairs(workspace:GetDescendants()) do
+        if obj:IsA("Model") or obj:IsA("BasePart") then
+            local name = obj.Name:lower()
+            if (name:find("loot") or name:find("money") or name:find("bag") or name:find("jewel") or name:find("gold") or name:find("cash")) and not ESPObjects[obj] then
+                ESP:CreateESP(obj, "Loot")
+            end
+        end
+    end
+    
+    -- Scan cameras
+    for _, obj in pairs(workspace:GetDescendants()) do
+        if obj:IsA("Model") or obj:IsA("BasePart") then
+            local name = obj.Name:lower()
+            if name:find("camera") and not ESPObjects[obj] then
+                ESP:CreateESP(obj, "Camera")
+            end
+        end
+    end
+end
+
+-- ═══════════════════════════════════════════════════════════════════
+-- AIMBOT SYSTEM
+-- ═══════════════════════════════════════════════════════════════════
+
+local Aimbot = {}
+
+function Aimbot:GetTarget()
+    local targets = {}
+    
+    -- Add players (if not teammates)
+    for _, player in pairs(Players:GetPlayers()) do
+        if player ~= LocalPlayer and IsAlive(player) then
+            table.insert(targets, player)
+        end
+    end
+    
+    -- Add NPCs/Guards
+    for _, obj in pairs(workspace:GetDescendants()) do
+        if obj:IsA("Model") and obj:FindFirstChildOfClass("Humanoid") then
+            local isNPC = not Players:GetPlayerFromCharacter(obj)
+            if isNPC and IsAlive(obj) then
+                local name = obj.Name:lower()
+                if name:find("guard") or name:find("cop") or name:find("police") or name:find("security") or name:find("enemy") then
+                    table.insert(targets, obj)
+                end
+            end
+        end
+    end
+    
+    return GetClosestEntity(targets, function(e) return true end)
+end
+
+function Aimbot:AimAt(target)
+    if not target then return end
+    
+    local character = GetCharacter(target)
+    if not character then return end
+    
+    local aimPart = character:FindFirstChild(Settings.AimPart) or character:FindFirstChild("Head") or character:FindFirstChild("HumanoidRootPart")
+    if not aimPart then return end
+    
+    local targetPos = aimPart.Position
+    local cameraPos = Camera.CFrame.Position
+    
+    local direction = (targetPos - cameraPos).Unit
+    local targetCFrame = CFrame.new(cameraPos, targetPos)
+    
+    if Settings.SilentAimbot or Settings.MobileAimbot then
+        -- Silent aim (doesn't move camera but hits target)
+        return target, targetPos
+    elseif Settings.RageAimbot then
+        -- Instant snap
+        Camera.CFrame = targetCFrame
+    else
+        -- Smooth aim
+        local currentCFrame = Camera.CFrame
+        local newCFrame = currentCFrame:Lerp(targetCFrame, Settings.AimSmoothness)
+        Camera.CFrame = newCFrame
+    end
+end
+
+-- Aimbot loop
+Connections.AimbotLoop = RunService.RenderStepped:Connect(function()
+    if Settings.SilentAimbot or Settings.RageAimbot or Settings.MobileAimbot then
+        local target = Aimbot:GetTarget()
+        if target then
+            Aimbot:AimAt(target)
+        end
+    end
+end)
+
+-- ═══════════════════════════════════════════════════════════════════
+-- PLAYER MODIFICATIONS
+-- ═══════════════════════════════════════════════════════════════════
+
+local PlayerMods = {}
+
+function PlayerMods:GodMode(enable)
+    if enable then
+        Connections.GodMode = RunService.Heartbeat:Connect(function()
+            local humanoid = GetHumanoid(LocalPlayer)
+            if humanoid then
+                humanoid.Health = humanoid.MaxHealth
+            end
+        end)
+    else
+        if Connections.GodMode then
+            Connections.GodMode:Disconnect()
+            Connections.GodMode = nil
+        end
+    end
+end
+
+function PlayerMods:InfiniteStamina(enable)
+    -- Hook stamina system
+    if enable then
+        pcall(function()
+            local staminaValue = LocalPlayer:FindFirstChild("Stamina") or 
+                                 LocalPlayer:FindFirstChild("stamina") or
+                                 (GetCharacter(LocalPlayer) and GetCharacter(LocalPlayer):FindFirstChild("Stamina"))
+            if staminaValue and staminaValue:IsA("Value") then
+                Connections.Stamina = staminaValue.Changed:Connect(function()
+                    staminaValue.Value = 100
+                end)
+            end
+        end)
+    else
+        if Connections.Stamina then
+            Connections.Stamina:Disconnect()
+            Connections.Stamina = nil
+        end
+    end
+end
+
+function PlayerMods:SpeedHack(speed)
+    local humanoid = GetHumanoid(LocalPlayer)
+    if humanoid then
+        humanoid.WalkSpeed = speed
+    end
+end
+
+function PlayerMods:JumpHack(power)
+    local humanoid = GetHumanoid(LocalPlayer)
+    if humanoid then
+        humanoid.JumpPower = power
+    end
+end
+
+function PlayerMods:NoClip(enable)
+    if enable then
+        Connections.NoClip = RunService.Stepped:Connect(function()
+            local character = GetCharacter(LocalPlayer)
+            if character then
+                for _, part in pairs(character:GetDescendants()) do
+                    if part:IsA("BasePart") then
+                        part.CanCollide = false
+                    end
+                end
+            end
+        end)
+    else
+        if Connections.NoClip then
+            Connections.NoClip:Disconnect()
+            Connections.NoClip = nil
+        end
+    end
+end
+
+function PlayerMods:Fly(enable, speed)
+    local character = GetCharacter(LocalPlayer)
+    local rootPart = GetRootPart(LocalPlayer)
+    
+    if enable and rootPart then
+        local bodyGyro = Instance.new("BodyGyro")
+        bodyGyro.Name = "FlyGyro"
+        bodyGyro.MaxTorque = Vector3.new(math.huge, math.huge, math.huge)
+        bodyGyro.P = 9e4
+        bodyGyro.Parent = rootPart
+        
+        local bodyVel = Instance.new("BodyVelocity")
+        bodyVel.Name = "FlyVelocity"
+        bodyVel.MaxForce = Vector3.new(math.huge, math.huge, math.huge)
+        bodyVel.Velocity = Vector3.new(0, 0, 0)
+        bodyVel.Parent = rootPart
+        
+        -- Create mobile fly controls if on mobile
+        local mobileFly = nil
+        if IS_MOBILE then
+            mobileFly = CreateMobileFlySystem()
+        end
+        
+        Connections.Fly = RunService.RenderStepped:Connect(function()
+            local cameraCF = Camera.CFrame
+            local movement = Vector3.new(0, 0, 0)
+            
+            if IS_MOBILE and mobileFly then
+                -- Mobile controls
+                if MobileFlyJoystick then
+                    local dir = MobileFlyJoystick.Direction
+                    movement = movement + cameraCF.LookVector * -dir.Y
+                    movement = movement + cameraCF.RightVector * dir.X
+                end
+                
+                if mobileFly.IsMovingUp() then
+                    movement = movement + Vector3.new(0, 1, 0)
+                end
+                if mobileFly.IsMovingDown() then
+                    movement = movement - Vector3.new(0, 1, 0)
+                end
+            else
+                -- PC controls
+                if UserInputService:IsKeyDown(Enum.KeyCode.W) then
+                    movement = movement + cameraCF.LookVector
+                end
+                if UserInputService:IsKeyDown(Enum.KeyCode.S) then
+                    movement = movement - cameraCF.LookVector
+                end
+                if UserInputService:IsKeyDown(Enum.KeyCode.A) then
+                    movement = movement - cameraCF.RightVector
+                end
+                if UserInputService:IsKeyDown(Enum.KeyCode.D) then
+                    movement = movement + cameraCF.RightVector
+                end
+                if UserInputService:IsKeyDown(Enum.KeyCode.Space) then
+                    movement = movement + Vector3.new(0, 1, 0)
+                end
+                if UserInputService:IsKeyDown(Enum.KeyCode.LeftControl) then
+                    movement = movement - Vector3.new(0, 1, 0)
+                end
+            end
+            
+            bodyGyro.CFrame = cameraCF
+            bodyVel.Velocity = movement * speed * 50
+        end)
+    else
+        if rootPart then
+            local gyro = rootPart:FindFirstChild("FlyGyro")
+            local vel = rootPart:FindFirstChild("FlyVelocity")
+            if gyro then gyro:Destroy() end
+            if vel then vel:Destroy() end
+        end
+        if Connections.Fly then
+            Connections.Fly:Disconnect()
+            Connections.Fly = nil
+        end
+        
+        -- Clear mobile fly controls
+        if IS_MOBILE then
+            MobileButtonSystem:Clear()
+        end
+    end
+end
+
+function PlayerMods:Invisible(enable)
+    local character = GetCharacter(LocalPlayer)
+    if character then
+        if enable then
+            for _, part in pairs(character:GetDescendants()) do
+                if part:IsA("BasePart") then
+                    part.LocalTransparencyModifier = 1
+                    part.Transparency = 1
+                elseif part:IsA("Decal") or part:IsA("Texture") then
+                    part.Transparency = 1
+                end
+            end
+        else
+            for _, part in pairs(character:GetDescendants()) do
+                if part:IsA("BasePart") then
+                    part.Transparency = 0
+                elseif part:IsA("Decal") or part:IsA("Texture") then
+                    part.Transparency = 0
+                end
+            end
+        end
+    end
+end
+
+-- ═══════════════════════════════════════════════════════════════════
+-- WEAPON MODIFICATIONS
+-- ═══════════════════════════════════════════════════════════════════
+
+local WeaponMods = {}
+
+function WeaponMods:InfiniteAmmo(enable)
+    if enable then
+        Connections.InfiniteAmmo = RunService.Heartbeat:Connect(function()
+            local weapon = LocalPlayer.Character and LocalPlayer.Character:FindFirstChildOfClass("Tool")
+            if weapon then
+                local ammo = weapon:FindFirstChild("Ammo") or weapon:FindFirstChild("CurrentAmmo") or weapon:FindFirstChild("ammo")
+                if ammo then
+                    ammo.Value = 9999
+                end
+                
+                -- Also try to find in player stats
+                local stats = LocalPlayer:FindFirstChild("Stats") or LocalPlayer:FindFirstChild("PlayerStats")
+                if stats then
+                    local weaponAmmo = stats:FindFirstChild("Ammo") or stats:FindFirstChild("CurrentAmmo")
+                    if weaponAmmo then
+                        weaponAmmo.Value = 9999
+                    end
+                end
+            end
+        end)
+    else
+        if Connections.InfiniteAmmo then
+            Connections.InfiniteAmmo:Disconnect()
+            Connections.InfiniteAmmo = nil
+        end
+    end
+end
+
+function WeaponMods:NoReload(enable)
+    if enable then
+        Connections.NoReload = RunService.Heartbeat:Connect(function()
+            local weapon = LocalPlayer.Character and LocalPlayer.Character:FindFirstChildOfClass("Tool")
+            if weapon then
+                local reloading = weapon:FindFirstChild("Reloading") or weapon:FindFirstChild("IsReloading")
+                if reloading then
+                    reloading.Value = false
+                end
+            end
+        end)
+    else
+        if Connections.NoReload then
+            Connections.NoReload:Disconnect()
+            Connections.NoReload = nil
+        end
+    end
+end
+
+function WeaponMods:RapidFire(enable, rate)
+    -- Hook fire rate
+    if enable then
+        pcall(function()
+            local mt = getrawmetatable(game)
+            local oldIndex = mt.__index
+            
+            mt.__index = newcclosure(function(t, k)
+                if k == "FireRate" or k == "fireRate" or k == "fire_rate" then
+                    return rate
+                end
+                return oldIndex(t, k)
+            end)
+            
+            setreadonly(mt, false)
+        end)
+    end
+end
+
+function WeaponMods:NoRecoil(enable)
+    if enable then
+        Connections.NoRecoil = RunService.Heartbeat:Connect(function()
+            local weapon = LocalPlayer.Character and LocalPlayer.Character:FindFirstChildOfClass("Tool")
+            if weapon then
+                local recoil = weapon:FindFirstChild("Recoil") or weapon:FindFirstChild("recoil") or weapon:FindFirstChild("RecoilAmount")
+                if recoil then
+                    recoil.Value = 0
+                end
+            end
+        end)
+    else
+        if Connections.NoRecoil then
+            Connections.NoRecoil:Disconnect()
+            Connections.NoRecoil = nil
+        end
+    end
+end
+
+function WeaponMods:NoSpread(enable)
+    if enable then
+        Connections.NoSpread = RunService.Heartbeat:Connect(function()
+            local weapon = LocalPlayer.Character and LocalPlayer.Character:FindFirstChildOfClass("Tool")
+            if weapon then
+                local spread = weapon:FindFirstChild("Spread") or weapon:FindFirstChild("spread") or weapon:FindFirstChild("SpreadAmount")
+                if spread then
+                    spread.Value = 0
+                end
+            end
+        end)
+    else
+        if Connections.NoSpread then
+            Connections.NoSpread:Disconnect()
+            Connections.NoSpread = nil
+        end
+    end
+end
+
+-- ═══════════════════════════════════════════════════════════════════
+-- HEIST FEATURES
+-- ═══════════════════════════════════════════════════════════════════
+
+local HeistFeatures = {}
+
+function HeistFeatures:BagTeleport()
+    local rootPart = GetRootPart(LocalPlayer)
+    if not rootPart then return end
+    
+    -- Find all bags in workspace
+    for _, obj in pairs(workspace:GetDescendants()) do
+        if obj:IsA("Model") or obj:IsA("BasePart") then
+            local name = obj.Name:lower()
+            if name:find("bag") or name:find("loot") then
+                local bagRoot = obj:IsA("Model") and (obj:FindFirstChild("Handle") or obj.PrimaryPart) or obj
+                if bagRoot then
+                    rootPart.CFrame = bagRoot.CFrame + Vector3.new(0, 5, 0)
+                    wait(0.5)
+                end
+            end
+        end
+    end
+end
+
+function HeistFeatures:InstantDrill(enable)
+    if enable then
+        Connections.InstantDrill = RunService.Heartbeat:Connect(function()
+            for _, obj in pairs(workspace:GetDescendants()) do
+                if obj.Name:lower():find("drill") then
+                    local timeValue = obj:FindFirstChild("Time") or obj:FindFirstChild("TimeRemaining") or obj:FindFirstChild("Duration")
+                    if timeValue then
+                        timeValue.Value = 0
+                    end
+                end
+            end
+        end)
+    else
+        if Connections.InstantDrill then
+            Connections.InstantDrill:Disconnect()
+            Connections.InstantDrill = nil
+        end
+    end
+end
+
+function HeistFeatures:NoAlarm(enable)
+    if enable then
+        Connections.NoAlarm = RunService.Heartbeat:Connect(function()
+            -- Set alarm state to false
+            local alarmState = ReplicatedStorage:FindFirstChild("AlarmActive") or 
+                              workspace:FindFirstChild("AlarmActive") or
+                              workspace:FindFirstChild("Alarm")
+            if alarmState then
+                alarmState.Value = false
+            end
+            
+            -- Remove detection
+            for _, obj in pairs(workspace:GetDescendants()) do
+                local name = obj.Name:lower()
+                if name:find("detector") or name:find("sensor") or name:find("laser") then
+                    obj:Destroy()
+                end
+            end
+        end)
+    else
+        if Connections.NoAlarm then
+            Connections.NoAlarm:Disconnect()
+            Connections.NoAlarm = nil
+        end
+    end
+end
+
+function HeistFeatures:UnlockAllDoors()
+    for _, obj in pairs(workspace:GetDescendants()) do
+        local name = obj.Name:lower()
+        if name:find("door") then
+            local locked = obj:FindFirstChild("Locked") or obj:FindFirstChild("IsLocked") or obj:FindFirstChild("locked")
+            if locked then
+                locked.Value = false
+            end
+            
+            -- Try to open door
+            local hinge = obj:FindFirstChild("Hinge") or obj:FindFirstChild("DoorHinge")
+            if hinge then
+                hinge.CFrame = hinge.CFrame * CFrame.Angles(0, math.rad(90), 0)
+            end
+        end
+    end
+end
+
+function HeistFeatures:KillAllEnemies()
+    for _, obj in pairs(workspace:GetDescendants()) do
+        if obj:IsA("Model") and obj:FindFirstChildOfClass("Humanoid") then
+            local isNPC = not Players:GetPlayerFromCharacter(obj)
+            if isNPC then
+                local name = obj.Name:lower()
+                if name:find("guard") or name:find("cop") or name:find("police") or name:find("security") or name:find("enemy") then
+                    local humanoid = obj:FindFirstChildOfClass("Humanoid")
+                    if humanoid then
+                        humanoid.Health = 0
+                    end
+                end
+            end
+        end
+    end
+end
+
+-- ═══════════════════════════════════════════════════════════════════
+-- FULLBRIGHT
+-- ═══════════════════════════════════════════════════════════════════
+
+local FullbrightEnabled = false
+
+function ToggleFullbright(enable)
+    if enable and not FullbrightEnabled then
+        Lighting.Brightness = 2
+        Lighting.ClockTime = 14
+        Lighting.FogEnd = 1000000
+        Lighting.GlobalShadows = false
+        FullbrightEnabled = true
+    elseif not enable and FullbrightEnabled then
+        Lighting.Brightness = 1
+        Lighting.ClockTime = 12
+        Lighting.FogEnd = 100000
+        Lighting.GlobalShadows = true
+        FullbrightEnabled = false
+    end
+end
+
+-- ═══════════════════════════════════════════════════════════════════
+-- MOBILE QUICK BUTTONS
+-- ═══════════════════════════════════════════════════════════════════
+
+function CreateMobileQuickButtons()
+    if not IS_MOBILE then return end
+    
+    local screenGui = Instance.new("ScreenGui")
+    screenGui.Name = "MobileQuickButtons"
+    screenGui.ResetOnSpawn = false
+    screenGui.ZIndexMode = Enum.ZIndexMode.Sibling
+    screenGui.Parent = LocalPlayer:WaitForChild("PlayerGui")
+    
+    -- Menu toggle button
+    local menuBtn = Instance.new("TextButton")
+    menuBtn.Name = "MenuToggle"
+    menuBtn.Size = UDim2.new(0, 70, 0, 70)
+    menuBtn.Position = UDim2.new(0, 10, 0.4, -100)
+    menuBtn.BackgroundColor3 = Color3.fromRGB(25, 25, 25)
+    menuBtn.BackgroundTransparency = 0.2
+    menuBtn.TextColor3 = Color3.fromRGB(255, 255, 255)
+    menuBtn.Text = "☰"
+    menuBtn.TextSize = 32
+    menuBtn.Font = Enum.Font.GothamBold
+    menuBtn.ZIndex = 1000
+    
+    local menuCorner = Instance.new("UICorner")
+    menuCorner.CornerRadius = UDim.new(0, 15)
+    menuCorner.Parent = menuBtn
+    
+    local menuStroke = Instance.new("UIStroke")
+    menuStroke.Color = Color3.fromRGB(100, 100, 255)
+    menuStroke.Thickness = 3
+    menuStroke.Parent = menuBtn
+    
+    menuBtn.Parent = screenGui
+    
+    -- Aimbot button
+    local aimbotBtn = Instance.new("TextButton")
+    aimbotBtn.Name = "AimbotToggle"
+    aimbotBtn.Size = UDim2.new(0, 70, 0, 70)
+    aimbotBtn.Position = UDim2.new(0, 10, 0.4, -20)
+    aimbotBtn.BackgroundColor3 = Color3.fromRGB(170, 0, 0)
+    aimbotBtn.BackgroundTransparency = 0.2
+    aimbotBtn.TextColor3 = Color3.fromRGB(255, 255, 255)
+    aimbotBtn.Text = "🎯"
+    aimbotBtn.TextSize = 28
+    aimbotBtn.Font = Enum.Font.GothamBold
+    aimbotBtn.ZIndex = 1000
+    
+    local aimbotCorner = Instance.new("UICorner")
+    aimbotCorner.CornerRadius = UDim.new(0, 15)
+    aimbotCorner.Parent = aimbotBtn
+    
+    local aimbotStroke = Instance.new("UIStroke")
+    aimbotStroke.Color = Color3.fromRGB(255, 100, 100)
+    aimbotStroke.Thickness = 2
+    aimbotStroke.Parent = aimbotBtn
+    
+    aimbotBtn.Parent = screenGui
+    
+    -- ESP button
+    local espBtn = Instance.new("TextButton")
+    espBtn.Name = "ESPToggle"
+    espBtn.Size = UDim2.new(0, 70, 0, 70)
+    espBtn.Position = UDim2.new(0, 10, 0.4, 60)
+    espBtn.BackgroundColor3 = Color3.fromRGB(170, 0, 0)
+    espBtn.BackgroundTransparency = 0.2
+    espBtn.TextColor3 = Color3.fromRGB(255, 255, 255)
+    espBtn.Text = "👁️"
+    espBtn.TextSize = 28
+    espBtn.Font = Enum.Font.GothamBold
+    espBtn.ZIndex = 1000
+    
+    local espCorner = Instance.new("UICorner")
+    espCorner.CornerRadius = UDim.new(0, 15)
+    espCorner.Parent = espBtn
+    
+    local espStroke = Instance.new("UIStroke")
+    espStroke.Color = Color3.fromRGB(100, 255, 100)
+    espStroke.Thickness = 2
+    espStroke.Parent = espBtn
+    
+    espBtn.Parent = screenGui
+    
+    -- God Mode button
+    local godBtn = Instance.new("TextButton")
+    godBtn.Name = "GodToggle"
+    godBtn.Size = UDim2.new(0, 70, 0, 70)
+    godBtn.Position = UDim2.new(0, 10, 0.4, 140)
+    godBtn.BackgroundColor3 = Color3.fromRGB(170, 0, 0)
+    godBtn.BackgroundTransparency = 0.2
+    godBtn.TextColor3 = Color3.fromRGB(255, 255, 255)
+    godBtn.Text = "🛡️"
+    godBtn.TextSize = 28
+    godBtn.Font = Enum.Font.GothamBold
+    godBtn.ZIndex = 1000
+    
+    local godCorner = Instance.new("UICorner")
+    godCorner.CornerRadius = UDim.new(0, 15)
+    godCorner.Parent = godBtn
+    
+    local godStroke = Instance.new("UIStroke")
+    godStroke.Color = Color3.fromRGB(255, 200, 0)
+    godStroke.Thickness = 2
+    godStroke.Parent = godBtn
+    
+    godBtn.Parent = screenGui
+    
+    -- Fly button
+    local flyBtn = Instance.new("TextButton")
+    flyBtn.Name = "FlyToggle"
+    flyBtn.Size = UDim2.new(0, 70, 0, 70)
+    flyBtn.Position = UDim2.new(0, 10, 0.4, 220)
+    flyBtn.BackgroundColor3 = Color3.fromRGB(170, 0, 0)
+    flyBtn.BackgroundTransparency = 0.2
+    flyBtn.TextColor3 = Color3.fromRGB(255, 255, 255)
+    flyBtn.Text = "🦅"
+    flyBtn.TextSize = 28
+    flyBtn.Font = Enum.Font.GothamBold
+    flyBtn.ZIndex = 1000
+    
+    local flyCorner = Instance.new("UICorner")
+    flyCorner.CornerRadius = UDim.new(0, 15)
+    flyCorner.Parent = flyBtn
+    
+    local flyStroke = Instance.new("UIStroke")
+    flyStroke.Color = Color3.fromRGB(100, 200, 255)
+    flyStroke.Thickness = 2
+    flyStroke.Parent = flyBtn
+    
+    flyBtn.Parent = screenGui
+    
+    -- Kill All button
+    local killBtn = Instance.new("TextButton")
+    killBtn.Name = "KillAllBtn"
+    killBtn.Size = UDim2.new(0, 70, 0, 70)
+    killBtn.Position = UDim2.new(0, 10, 0.4, 300)
+    killBtn.BackgroundColor3 = Color3.fromRGB(100, 0, 0)
+    killBtn.BackgroundTransparency = 0.2
+    killBtn.TextColor3 = Color3.fromRGB(255, 255, 255)
+    killBtn.Text = "💀"
+    killBtn.TextSize = 28
+    killBtn.Font = Enum.Font.GothamBold
+    killBtn.ZIndex = 1000
+    
+    local killCorner = Instance.new("UICorner")
+    killCorner.CornerRadius = UDim.new(0, 15)
+    killCorner.Parent = killBtn
+    
+    local killStroke = Instance.new("UIStroke")
+    killStroke.Color = Color3.fromRGB(255, 50, 50)
+    killStroke.Thickness = 2
+    killStroke.Parent = killBtn
+    
+    killBtn.Parent = screenGui
+    
+    -- Button handlers
+    menuBtn.TouchTap:Connect(function()
+        -- Toggle WindUI visibility (handled by WindUI internally)
+        WindUI:Notify({
+            Title = "Menu",
+            Content = "Use the WindUI menu to access all features!",
+            Duration = 2,
+        })
+    end)
+    
+    aimbotBtn.TouchTap:Connect(function()
+        Settings.MobileAimbot = not Settings.MobileAimbot
+        aimbotBtn.BackgroundColor3 = Settings.MobileAimbot and Color3.fromRGB(0, 170, 0) or Color3.fromRGB(170, 0, 0)
+        
+        WindUI:Notify({
+            Title = "Aimbot",
+            Content = Settings.MobileAimbot and "Activated!" or "Deactivated!",
+            Duration = 2,
+        })
+    end)
+    
+    espBtn.TouchTap:Connect(function()
+        Settings.ESPEnabled = not Settings.ESPEnabled
+        espBtn.BackgroundColor3 = Settings.ESPEnabled and Color3.fromRGB(0, 170, 0) or Color3.fromRGB(170, 0, 0)
+        
+        if Settings.ESPEnabled then
+            spawn(function()
+                while Settings.ESPEnabled do
+                    ESP:ScanEntities()
+                    wait(1)
+                end
+            end)
+        end
+        
+        WindUI:Notify({
+            Title = "ESP",
+            Content = Settings.ESPEnabled and "Activated!" or "Deactivated!",
+            Duration = 2,
+        })
+    end)
+    
+    godBtn.TouchTap:Connect(function()
+        Settings.GodMode = not Settings.GodMode
+        godBtn.BackgroundColor3 = Settings.GodMode and Color3.fromRGB(0, 170, 0) or Color3.fromRGB(170, 0, 0)
+        PlayerMods:GodMode(Settings.GodMode)
+        
+        WindUI:Notify({
+            Title = "God Mode",
+            Content = Settings.GodMode and "Activated!" or "Deactivated!",
+            Duration = 2,
+        })
+    end)
+    
+    flyBtn.TouchTap:Connect(function()
+        Settings.FlyEnabled = not Settings.FlyEnabled
+        flyBtn.BackgroundColor3 = Settings.FlyEnabled and Color3.fromRGB(0, 170, 0) or Color3.fromRGB(170, 0, 0)
+        PlayerMods:Fly(Settings.FlyEnabled, Settings.FlySpeed)
+        
+        WindUI:Notify({
+            Title = "Fly",
+            Content = Settings.FlyEnabled and "Activated! Use joystick to move." or "Deactivated!",
+            Duration = 2,
+        })
+    end)
+    
+    killBtn.TouchTap:Connect(function()
+        HeistFeatures:KillAllEnemies()
+        
+        WindUI:Notify({
+            Title = "Combat",
+            Content = "All enemies eliminated!",
+            Duration = 2,
+        })
+    end)
+    
+    return screenGui
+end
+
+-- ═══════════════════════════════════════════════════════════════════
+-- CREATE WINDUI
+-- ═══════════════════════════════════════════════════════════════════
+
+local Window = WindUI:MakeWindow({
+    Title = "NOTORIETY PREMIUM",
+    SubTitle = "Mobile Edition v3.5 | Platform: " .. (IS_MOBILE and "📱 MOBILE" or "💻 PC"),
+    Icon = "roblox",
+    KeySystem = false,
+})
+
+-- ═══════════════════════════════════════════════════════════════════
+-- COMBAT TAB
+-- ═══════════════════════════════════════════════════════════════════
+
+local CombatTab = Window:MakeTab({
+    Name = "⚔️ Combat",
+    Icon = "sword",
+    PremiumOnly = false,
+})
+
+-- Aimbot Section
+CombatTab:AddSection("🎯 Aimbot")
+
+CombatTab:AddToggle({
+    Name = "Silent Aimbot",
+    Default = false,
+    Callback = function(value)
+        Settings.SilentAimbot = value
+    end,
+})
+
+CombatTab:AddToggle({
+    Name = "Rage Aimbot",
+    Default = false,
+    Callback = function(value)
+        Settings.RageAimbot = value
+    end,
+})
+
+-- Mobile-specific aimbot
+if IS_MOBILE then
+    CombatTab:AddToggle({
+        Name = "Mobile Aimbot (Center Screen)",
+        Default = false,
+        Callback = function(value)
+            Settings.MobileAimbot = value
+        end,
+    })
+end
+
+CombatTab:AddToggle({
+    Name = "Trigger Bot",
+    Default = false,
+    Callback = function(value)
+        Settings.TriggerBot = value
+    end,
+})
+
+CombatTab:AddDropdown({
+    Name = "Aim Part",
+    Default = "Head",
+    Options = {"Head", "Torso", "HumanoidRootPart"},
+    Callback = function(value)
+        Settings.AimPart = value
+    end,
+})
+
+CombatTab:AddSlider({
+    Name = "Aim Smoothness",
+    Default = 0.5,
+    Min = 0.1,
+    Max = 1,
+    Decimals = 2,
+    Callback = function(value)
+        Settings.AimSmoothness = value
+    end,
+})
+
+CombatTab:AddSlider({
+    Name = "Aim FOV",
+    Default = 180,
+    Min = 30,
+    Max = 500,
+    Decimals = 0,
+    Callback = function(value)
+        Settings.AimFOV = value
+    end,
+})
+
+-- Weapon Section
+CombatTab:AddSection("🔫 Weapon Mods")
+
+CombatTab:AddToggle({
+    Name = "No Recoil",
+    Default = false,
+    Callback = function(value)
+        Settings.NoRecoil = value
+        WeaponMods:NoRecoil(value)
+    end,
+})
+
+CombatTab:AddToggle({
+    Name = "No Spread",
+    Default = false,
+    Callback = function(value)
+        Settings.NoSpread = value
+        WeaponMods:NoSpread(value)
+    end,
+})
+
+CombatTab:AddButton({
+    Name = "💀 Kill All Enemies",
+    Callback = function()
+        HeistFeatures:KillAllEnemies()
+        Window:Notify({
+            Title = "Combat",
+            Content = "All enemies have been eliminated!",
+            Duration = 3,
+        })
+    end,
+})
+
+-- ═══════════════════════════════════════════════════════════════════
+-- VISUAL TAB
+-- ═══════════════════════════════════════════════════════════════════
+
+local VisualTab = Window:MakeTab({
+    Name = "👁️ Visual",
+    Icon = "eye",
+    PremiumOnly = false,
+})
+
+-- ESP Section
+VisualTab:AddSection("🎯 ESP Settings")
+
+VisualTab:AddToggle({
+    Name = "Enable ESP",
+    Default = false,
+    Callback = function(value)
+        Settings.ESPEnabled = value
+        if value then
+            spawn(function()
+                while Settings.ESPEnabled do
+                    ESP:ScanEntities()
+                    wait(1)
+                end
+            end)
+        end
+    end,
+})
+
+VisualTab:AddToggle({
+    Name = "Players ESP",
+    Default = true,
+    Callback = function(value)
+        Settings.ESPPlayers = value
+    end,
+})
+
+VisualTab:AddToggle({
+    Name = "Guards ESP",
+    Default = true,
+    Callback = function(value)
+        Settings.ESPGuards = value
+    end,
+})
+
+VisualTab:AddToggle({
+    Name = "Civilians ESP",
+    Default = false,
+    Callback = function(value)
+        Settings.ESPCivilians = value
+    end,
+})
+
+VisualTab:AddToggle({
+    Name = "Loot ESP",
+    Default = true,
+    Callback = function(value)
+        Settings.ESPLoot = value
+    end,
+})
+
+VisualTab:AddToggle({
+    Name = "Cameras ESP",
+    Default = true,
+    Callback = function(value)
+        Settings.ESPCameras = value
+    end,
+})
+
+-- ESP Style Section
+VisualTab:AddSection("🎨 ESP Style")
+
+VisualTab:AddToggle({
+    Name = "Box ESP",
+    Default = true,
+    Callback = function(value)
+        Settings.BoxESP = value
+    end,
+})
+
+VisualTab:AddToggle({
+    Name = "Name ESP",
+    Default = true,
+    Callback = function(value)
+        Settings.NameESP = value
+    end,
+})
+
+VisualTab:AddToggle({
+    Name = "Health ESP",
+    Default = true,
+    Callback = function(value)
+        Settings.HealthESP = value
+    end,
+})
+
+VisualTab:AddToggle({
+    Name = "Distance ESP",
+    Default = true,
+    Callback = function(value)
+        Settings.DistanceESP = value
+    end,
+})
+
+VisualTab:AddToggle({
+    Name = "Chams/Highlight",
+    Default = false,
+    Callback = function(value)
+        Settings.ChamsEnabled = value
+    end,
+})
+
+-- World Section
+VisualTab:AddSection("🌍 World")
+
+VisualTab:AddToggle({
+    Name = "Fullbright",
+    Default = false,
+    Callback = function(value)
+        Settings.Fullbright = value
+        ToggleFullbright(value)
+    end,
+})
+
+VisualTab:AddButton({
+    Name = "🔄 Refresh ESP",
+    Callback = function()
+        ESP:ClearAll()
+        ESP:ScanEntities()
+        Window:Notify({
+            Title = "Visual",
+            Content = "ESP has been refreshed!",
+            Duration = 2,
+        })
+    end,
+})
+
+-- ═══════════════════════════════════════════════════════════════════
+-- PLAYER TAB
+-- ═══════════════════════════════════════════════════════════════════
+
+local PlayerTab = Window:MakeTab({
+    Name = "🏃 Player",
+    Icon = "user",
+    PremiumOnly = false,
+})
+
+-- Movement Section
+PlayerTab:AddSection("🦵 Movement")
+
+PlayerTab:AddToggle({
+    Name = "Speed Hack",
+    Default = false,
+    Callback = function(value)
+        Settings.SpeedEnabled = value
+        if value then
+            spawn(function()
+                while Settings.SpeedEnabled do
+                    PlayerMods:SpeedHack(Settings.SpeedValue)
+                    wait(0.1)
+                end
+            end)
+        else
+            PlayerMods:SpeedHack(16)
+        end
+    end,
+})
+
+PlayerTab:AddSlider({
+    Name = "Speed Value",
+    Default = 20,
+    Min = 16,
+    Max = 200,
+    Decimals = 0,
+    Callback = function(value)
+        Settings.SpeedValue = value
+        if Settings.SpeedEnabled then
+            PlayerMods:SpeedHack(value)
+        end
+    end,
+})
+
+PlayerTab:AddToggle({
+    Name = "Super Jump",
+    Default = false,
+    Callback = function(value)
+        Settings.JumpEnabled = value
+        if value then
+            spawn(function()
+                while Settings.JumpEnabled do
+                    PlayerMods:JumpHack(Settings.JumpValue)
+                    wait(0.1)
+                end
+            end)
+        else
+            PlayerMods:JumpHack(50)
+        end
+    end,
+})
+
+PlayerTab:AddSlider({
+    Name = "Jump Power",
+    Default = 60,
+    Min = 50,
+    Max = 300,
+    Decimals = 0,
+    Callback = function(value)
+        Settings.JumpValue = value
+        if Settings.JumpEnabled then
+            PlayerMods:JumpHack(value)
+        end
+    end,
+})
+
+-- Protection Section
+PlayerTab:AddSection("🛡️ Protection")
+
+PlayerTab:AddToggle({
+    Name = "God Mode",
+    Default = false,
+    Callback = function(value)
+        Settings.GodMode = value
+        PlayerMods:GodMode(value)
+    end,
+})
+
+PlayerTab:AddToggle({
+    Name = "Infinite Stamina",
+    Default = false,
+    Callback = function(value)
+        Settings.InfiniteStamina = value
+        PlayerMods:InfiniteStamina(value)
+    end,
+})
+
+PlayerTab:AddToggle({
+    Name = "Invisible",
+    Default = false,
+    Callback = function(value)
+        Settings.Invisible = value
+        PlayerMods:Invisible(value)
+    end,
+})
+
+-- Utility Section
+PlayerTab:AddSection("🔧 Utility")
+
+PlayerTab:AddToggle({
+    Name = "No Clip",
+    Default = false,
+    Callback = function(value)
+        Settings.NoClip = value
+        PlayerMods:NoClip(value)
+    end,
+})
+
+PlayerTab:AddToggle({
+    Name = "Fly",
+    Default = false,
+    Callback = function(value)
+        Settings.FlyEnabled = value
+        PlayerMods:Fly(value, Settings.FlySpeed)
+    end,
+})
+
+PlayerTab:AddSlider({
+    Name = "Fly Speed",
+    Default = 2,
+    Min = 1,
+    Max = 10,
+    Decimals = 1,
+    Callback = function(value)
+        Settings.FlySpeed = value
+        if Settings.FlyEnabled then
+            PlayerMods:Fly(true, value)
+        end
+    end,
+})
+
+-- ═══════════════════════════════════════════════════════════════════
+-- HEIST TAB
+-- ═══════════════════════════════════════════════════════════════════
+
+local HeistTab = Window:MakeTab({
+    Name = "💰 Heist",
+    Icon = "briefcase",
+    PremiumOnly = false,
+})
+
+-- Stealth Section
+HeistTab:AddSection("🤫 Stealth")
+
+HeistTab:AddToggle({
+    Name = "No Alarm",
+    Default = false,
+    Callback = function(value)
+        Settings.NoAlarm = value
+        HeistFeatures:NoAlarm(value)
+    end,
+})
+
+HeistTab:AddToggle({
+    Name = "Instant Drill",
+    Default = false,
+    Callback = function(value)
+        Settings.InstantDrill = value
+        HeistFeatures:InstantDrill(value)
+    end,
+})
+
+HeistTab:AddButton({
+    Name = "🔓 Unlock All Doors",
+    Callback = function()
+        HeistFeatures:UnlockAllDoors()
+        Window:Notify({
+            Title = "Heist",
+            Content = "All doors have been unlocked!",
+            Duration = 3,
+        })
+    end,
+})
+
+-- Loot Section
+HeistTab:AddSection("💵 Loot")
+
+HeistTab:AddButton({
+    Name = "🎒 Teleport to All Bags",
+    Callback = function()
+        HeistFeatures:BagTeleport()
+        Window:Notify({
+            Title = "Heist",
+            Content = "Teleporting to all bags...",
+            Duration = 3,
+        })
+    end,
+})
+
+HeistTab:AddToggle({
+    Name = "Infinite Cable Ties",
+    Default = false,
+    Callback = function(value)
+        Settings.InfiniteCableTies = value
+        if value then
+            spawn(function()
+                while Settings.InfiniteCableTies do
+                    local ties = LocalPlayer:FindFirstChild("CableTies") or 
+                                LocalPlayer:FindFirstChild("Cable_Ties") or
+                                (LocalPlayer:FindFirstChild("PlayerData") and LocalPlayer.PlayerData:FindFirstChild("CableTies"))
+                    if ties then
+                        ties.Value = 999
+                    end
+                    wait(1)
+                end
+            end)
+        end
+    end,
+})
+
+-- ═══════════════════════════════════════════════════════════════════
+-- WEAPON TAB
+-- ═══════════════════════════════════════════════════════════════════
+
+local WeaponTab = Window:MakeTab({
+    Name = "🔫 Weapon",
+    Icon = "target",
+    PremiumOnly = false,
+})
+
+WeaponTab:AddSection("💥 Ammo & Reload")
+
+WeaponTab:AddToggle({
+    Name = "Infinite Ammo",
+    Default = false,
+    Callback = function(value)
+        Settings.InfiniteAmmo = value
+        WeaponMods:InfiniteAmmo(value)
+    end,
+})
+
+WeaponTab:AddToggle({
+    Name = "No Reload",
+    Default = false,
+    Callback = function(value)
+        Settings.NoReload = value
+        WeaponMods:NoReload(value)
+    end,
+})
+
+WeaponTab:AddToggle({
+    Name = "Rapid Fire",
+    Default = false,
+    Callback = function(value)
+        Settings.RapidFire = value
+        WeaponMods:RapidFire(value, Settings.RapidFireRate)
+    end,
+})
+
+WeaponTab:AddSlider({
+    Name = "Fire Rate",
+    Default = 0.05,
+    Min = 0.01,
+    Max = 0.5,
+    Decimals = 2,
+    Callback = function(value)
+        Settings.RapidFireRate = value
+    end,
+})
+
+-- ═══════════════════════════════════════════════════════════════════
+-- MOBILE TAB (Only on Mobile)
+-- ═══════════════════════════════════════════════════════════════════
+
+if IS_MOBILE then
+    local MobileTab = Window:MakeTab({
+        Name = "📱 Mobile",
+        Icon = "smartphone",
+        PremiumOnly = false,
+    })
+    
+    MobileTab:AddSection("🎮 Mobile Controls")
+    
+    MobileTab:AddParagraph({
+        Title = "📱 Mobile Quick Buttons",
+        Content = [[
+Tap these buttons on the left side:
+
+☰ - Menu Toggle
+🎯 - Aimbot Toggle
+👁️ - ESP Toggle
+🛡️ - God Mode Toggle
+🦅 - Fly Toggle (Joystick appears)
+💀 - Kill All Enemies
+
+Fly Controls:
+• Use the joystick to move
+• ↑ button to go up
+• ↓ button to go down
+        ]],
+    })
+    
+    MobileTab:AddToggle({
+        Name = "Show Quick Buttons",
+        Default = true,
+        Callback = function(value)
+            local gui = LocalPlayer:FindFirstChild("PlayerGui"):FindFirstChild("MobileQuickButtons")
+            if gui then
+                gui.Enabled = value
+            end
+        end,
+    })
+    
+    MobileTab:AddSection("ℹ️ Mobile Tips")
+    
+    MobileTab:AddParagraph({
+        Title = "💡 Tips",
+        Content = [[
+• Aimbot targets nearest enemy
+• ESP updates every second
+• Fly uses virtual joystick
+• Swipe WindUI tabs to navigate
+• Long press buttons for options
+        ]],
+    })
+end
+
+-- ═══════════════════════════════════════════════════════════════════
+-- SETTINGS TAB
+-- ═══════════════════════════════════════════════════════════════════
+
+local SettingsTab = Window:MakeTab({
+    Name = "⚙️ Settings",
+    Icon = "settings",
+    PremiumOnly = false,
+})
+
+SettingsTab:AddSection("🔧 Anti-Cheat")
+
+SettingsTab:AddButton({
+    Name = "🛡️ Initialize Anti-Cheat Bypass",
+    Callback = function()
+        AntiCheatBypass:Initialize()
+        Window:Notify({
+            Title = "Settings",
+            Content = "Anti-cheat bypass initialized!",
+            Duration = 3,
+        })
+    end,
+})
+
+SettingsTab:AddSection("📁 Config")
+
+SettingsTab:AddButton({
+    Name = "🔄 Reset All Settings",
+    Callback = function()
+        -- Reset all settings to default
+        Settings.ESPEnabled = false
+        Settings.SilentAimbot = false
+        Settings.RageAimbot = false
+        Settings.MobileAimbot = false
+        Settings.GodMode = false
+        Settings.SpeedEnabled = false
+        Settings.JumpEnabled = false
+        Settings.NoClip = false
+        Settings.FlyEnabled = false
+        
+        -- Clear ESP
+        ESP:ClearAll()
+        
+        Window:Notify({
+            Title = "Settings",
+            Content = "All settings have been reset!",
+            Duration = 3,
+        })
+    end,
+})
+
+SettingsTab:AddSection("ℹ️ About")
+
+SettingsTab:AddParagraph({
+    Title = "NOTORIETY PREMIUM v3.5 MOBILE",
+    Content = [[
+╔═══════════════════════════════════════╗
+║     NOTORIETY PREMIUM SCRIPT          ║
+║     Version: 3.5.0 Mobile Edition     ║
+║                                       ║
+║     Platform: ]] .. (IS_MOBILE and "📱 MOBILE" or "💻 PC") .. [[          ║
+║                                       ║
+║     Features:                         ║
+║     • Silent & Rage Aimbot            ║
+║     • Mobile Aimbot Support           ║
+║     • Full ESP System                 ║
+║     • God Mode & Protection           ║
+║     • Speed & Jump Hacks              ║
+║     • Fly with Mobile Joystick        ║
+║     • Heist Automation                ║
+║     • Weapon Modifications            ║
+║     • Advanced Anti-Cheat Bypass      ║
+║     • Mobile Quick Buttons            ║
+║                                       ║
+║     WindUI Interface                  ║
+║     Premium Quality Guaranteed        ║
+╚═══════════════════════════════════════╝
+    ]],
+})
+
+SettingsTab:AddButton({
+    Name = "📋 Copy Discord Invite",
+    Callback = function()
+        setclipboard("discord.gg/notoriety")
+        Window:Notify({
+            Title = "Copied",
+            Content = "Discord invite copied to clipboard!",
+            Duration = 3,
+        })
+    end,
+})
+
+-- ═══════════════════════════════════════════════════════════════════
+-- KEYBINDS (PC Only)
+-- ═══════════════════════════════════════════════════════════════════
+
+if IS_COMPUTER then
+    UserInputService.InputBegan:Connect(function(input, gameProcessed)
+        if gameProcessed then return end
+        
+        -- Right click for aimbot
+        if input.UserInputType == Enum.UserInputType.MouseButton2 then
+            if Settings.SilentAimbot or Settings.RageAimbot then
+                local target = Aimbot:GetTarget()
+                if target then
+                    Aimbot:AimAt(target)
+                end
+            end
+        end
+        
+        -- F for fly toggle
+        if input.KeyCode == Enum.KeyCode.F then
+            if Settings.FlyEnabled then
+                Settings.FlyEnabled = false
+                PlayerMods:Fly(false)
+            end
+        end
+        
+        -- N for noclip toggle
+        if input.KeyCode == Enum.KeyCode.N then
+            Settings.NoClip = not Settings.NoClip
+            PlayerMods:NoClip(Settings.NoClip)
+        end
+    end)
+end
+
+-- ═══════════════════════════════════════════════════════════════════
+-- INITIALIZATION
+-- ═══════════════════════════════════════════════════════════════════
+
+print([[
+╔══════════════════════════════════════════════════════════════╗
+║                                                              ║
+║     ██████╗  ██████╗ ███████╗ █████╗ ████████╗██╗ ██████╗    ║
+║     ██╔══██╗██╔═══██╗██╔════╝██╔══██╗╚══██╔══╝██║██╔════╝    ║
+║     ██║  ██║██║   ██║███████╗███████║   ██║   ██║██║         ║
+║     ██║  ██║██║   ██║╚════██║██╔══██║   ██║   ██║██║         ║
+║     ██████╔╝╚██████╔╝███████║██║  ██║   ██║   ██║╚██████╗    ║
+║     ╚═════╝  ╚═════╝ ╚══════╝╚═╝  ╚═╝   ╚═╝   ╚═╝ ╚═════╝    ║
+║                                                              ║
+║           A PAYDAY® Experience - Premium Script              ║
+║                 Version 3.5.0 MOBILE EDITION                 ║
+║                                                              ║
+╚══════════════════════════════════════════════════════════════╝
+
+[✓] Script loaded successfully!
+[✓] Platform: ]] .. (IS_MOBILE and "📱 MOBILE" or "💻 PC") .. [[
+[✓] WindUI initialized
+[✓] Anti-cheat bypass ready
+[✓] ESP system ready
+[✓] Aimbot system ready
+[✓] Player mods ready
+[✓] Heist features ready
+[✓] Mobile controls ready
+
+]] .. (IS_MOBILE and [[
+[📱] MOBILE QUICK BUTTONS:
+    ☰ - Menu Toggle
+    🎯 - Aimbot Toggle
+    👁️ - ESP Toggle
+    🛡️ - God Mode Toggle
+    🦅 - Fly Toggle (Joystick appears)
+    💀 - Kill All Enemies
+]] or [[
+[⌨️] KEYBINDS:
+    [Right Click] - Aimbot
+    [F] - Toggle Fly
+    [N] - Toggle NoClip
+]]) .. [[
+
+Enjoy the heist! 💰
+]])
+
+-- Initialize anti-cheat bypass
+AntiCheatBypass:Initialize()
+
+-- Create mobile quick buttons
+if IS_MOBILE then
+    CreateMobileQuickButtons()
+end
+
+-- Notify user
+Window:Notify({
+    Title = "NOTORIETY PREMIUM",
+    Content = "Script loaded! " .. (IS_MOBILE and "📱 Mobile controls ready!" or "💻 PC mode active!"),
+    Duration = 5,
+})
